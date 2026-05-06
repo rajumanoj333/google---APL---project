@@ -13,6 +13,23 @@ export type LastResult = {
   explanation: string;
 } | null;
 
+export type LiveTickerMatch = {
+  title: string;
+  team_1: string;
+  score_1: string;
+  team_2: string;
+  score_2: string;
+  status: string;
+  status_text: string;
+};
+
+export type LiveTicker = {
+  season?: string;
+  source?: string;
+  live_count: number;
+  matches: LiveTickerMatch[];
+} | null;
+
 export type StateResp = {
   mode: "LIVE" | "REPLAY" | "WAITING";
   match_id: number | null;
@@ -24,6 +41,7 @@ export type StateResp = {
   available_bowlers: Bowler[];
   decision_open: boolean;
   last_result: LastResult;
+  live_ticker: LiveTicker;
 };
 
 export type LeaderRow = {

@@ -10,4 +10,6 @@ LIVE_POLL_INTERVAL_S = int(os.getenv("LIVE_POLL_INTERVAL_S", "30"))
 REPLAY_TICK_INTERVAL_S = int(os.getenv("REPLAY_TICK_INTERVAL_S", "30"))
 LIVE_DISCOVERY_INTERVAL_S = int(os.getenv("LIVE_DISCOVERY_INTERVAL_S", "300"))
 USE_MOCK = os.getenv("USE_MOCK", "false").lower() == "true"
+CRICKET_DATA_URL = os.getenv("CRICKET_DATA_URL", "").rstrip("/")
+LIVE_TICKER_INTERVAL_S = int(os.getenv("LIVE_TICKER_INTERVAL_S", "60"))
 ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "*").split(",")

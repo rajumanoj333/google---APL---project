@@ -9,23 +9,27 @@ from pydantic import BaseModel, Field
 from settings import ALLOWED_ORIGINS
 from cricbuzz import CricbuzzClient
 from match_engine import live_loop
+from live_ticker import live_ticker_loop
 from state import Decision, store
 
 
 _client: CricbuzzClient | None = None
 _bg_task: asyncio.Task | None = None
+_ticker_task: asyncio.Task | None = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global _client, _bg_task
+    global _client, _bg_task, _ticker_task
     _client = CricbuzzClient()
     _bg_task = asyncio.create_task(live_loop(_client))
+    _ticker_task = asyncio.create_task(live_ticker_loop())
     try:
         yield
     finally:
-        if _bg_task:
-            _bg_task.cancel()
+        for t in (_bg_task, _ticker_task):
+            if t:
+                t.cancel()
         if _client:
             await _client.close()
 
@@ -92,6 +96,7 @@ async def get_state(username: Optional[str] = None):
             and bool(m.available_bowlers)
             and not pending_for_user,
         "last_result": last_result,
+        "live_ticker": store.live_ticker,
     }
 
 

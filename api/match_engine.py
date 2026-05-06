@@ -14,6 +14,7 @@ from mock_data import (
     SAMPLE_TEAM_A, SAMPLE_TEAM_B, SAMPLE_SERIES,
     SAMPLE_BOWLERS, SAMPLE_OVERS,
 )
+from squad_fetch import fetch_squad_bowlers
 
 
 def _safe_int(x: Any, default: int = 0) -> int:
@@ -254,14 +255,22 @@ async def replay_loop(client: CricbuzzClient) -> None:
 
 
 async def mock_loop() -> None:
-    """Self-contained replay using bundled sample data — no API calls."""
+    """Self-contained replay using bundled sample data + optional real squad fetch."""
     print("[mock_loop] starting offline sample match")
     store.match.mode = "REPLAY"
     store.match.match_id = 0
     store.match.series_name = SAMPLE_SERIES
     store.match.team_a = SAMPLE_TEAM_A
     store.match.team_b = SAMPLE_TEAM_B
-    store.match.available_bowlers = list(SAMPLE_BOWLERS)
+
+    real_bowlers = await fetch_squad_bowlers("mi")
+    if real_bowlers:
+        print(f"[mock_loop] using {len(real_bowlers)} real MI bowlers from squad API")
+        store.match.available_bowlers = real_bowlers
+    else:
+        print("[mock_loop] real squad unavailable, using hardcoded sample bowlers")
+        store.match.available_bowlers = list(SAMPLE_BOWLERS)
+
     store.match.current_over = 1
     store.match.completed_overs = []
     cumulative_runs = 0

@@ -75,6 +75,7 @@ class Store:
         self.match = MatchState()
         self.users: dict[str, UserState] = {}
         self.lock = asyncio.Lock()
+        self.live_ticker: Optional[dict] = None
 
     def get_or_create_user(self, username: str) -> UserState:
         u = self.users.get(username)

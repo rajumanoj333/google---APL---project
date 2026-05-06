@@ -14,7 +14,13 @@
       "PowerShell(gcloud builds submit \"C:\\\\Users\\\\Manoj Kasula\\\\Desktop\\\\hack2\\\\api\" --tag \"us-central1-docker.pkg.dev/hack2-495514/cricket/api:v3\" --project=hack2-495514 --quiet 2>&1 | Select-Object -Last 4 | Out-String)",
       "PowerShell(gcloud builds submit \"C:\\\\Users\\\\Manoj Kasula\\\\Desktop\\\\hack2\\\\web\" --config=\"C:\\\\Users\\\\Manoj Kasula\\\\Desktop\\\\hack2\\\\web\\\\cloudbuild.yaml\" --substitutions=\"_IMAGE=us-central1-docker.pkg.dev/hack2-495514/cricket/web:v1,_API_URL=https://cricket-api-181195008442.us-central1.run.app\" --project=hack2-495514 --quiet 2>&1 | Select-Object -Last 10 | Out-String)",
       "PowerShell(gcloud run deploy cricket-web *)",
-      "PowerShell($r = Invoke-WebRequest -Uri \"https://cricket-web-181195008442.us-central1.run.app\" -TimeoutSec 30; \"Status: $\\($r.StatusCode\\)\"; if\\($r.Content -match \"Captain Simulator\"\\) {\"PAGE OK\"} else {\"PAGE MISSING TITLE\"})"
+      "PowerShell($r = Invoke-WebRequest -Uri \"https://cricket-web-181195008442.us-central1.run.app\" -TimeoutSec 30; \"Status: $\\($r.StatusCode\\)\"; if\\($r.Content -match \"Captain Simulator\"\\) {\"PAGE OK\"} else {\"PAGE MISSING TITLE\"})",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "PowerShell(gcloud builds submit \"C:\\\\Users\\\\Manoj Kasula\\\\Desktop\\\\hack2\\\\data-svc-src\" --tag \"us-central1-docker.pkg.dev/hack2-495514/cricket/data:v1\" --project=hack2-495514 --quiet 2>&1 | Select-Object -Last 4 | Out-String)",
+      "PowerShell(gcloud run deploy cricket-data *)",
+      "PowerShell(gcloud builds submit \"C:\\\\Users\\\\Manoj Kasula\\\\Desktop\\\\hack2\\\\api\" --tag \"us-central1-docker.pkg.dev/hack2-495514/cricket/api:v4\" --project=hack2-495514 --quiet 2>&1 | Select-Object -Last 4 | Out-String)",
+      "PowerShell($s = Invoke-RestMethod -Uri \"https://cricket-api-181195008442.us-central1.run.app/state\" -TimeoutSec 30; \"MODE=\" + $s.mode + \" bowlers=\" + \\($s.available_bowlers.Count\\); $s.available_bowlers | ForEach-Object { \"  - \" + $_.name + \" \\(\" + $_.archetype + \"\\)\" }; \"ticker_count=\" + \\($s.live_ticker.live_count\\); $s.live_ticker.matches | Select-Object -First 3 | ForEach-Object { \"  ticker: \" + $_.team_1 + \" \" + $_.score_1 + \" vs \" + $_.team_2 + \" \" + $_.score_2 })",
+      "PowerShell(gcloud builds submit \"C:\\\\Users\\\\Manoj Kasula\\\\Desktop\\\\hack2\\\\web\" --config=\"C:\\\\Users\\\\Manoj Kasula\\\\Desktop\\\\hack2\\\\web\\\\cloudbuild.yaml\" --substitutions=\"_IMAGE=us-central1-docker.pkg.dev/hack2-495514/cricket/web:v2,_API_URL=https://cricket-api-181195008442.us-central1.run.app\" --project=hack2-495514 --quiet 2>&1 | Select-Object -Last 4 | Out-String)"
     ]
   }
 }

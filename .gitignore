@@ -10,6 +10,7 @@ node_modules/
 .next/
 out/
 *.log
+*.tsbuildinfo
 
 # Env
 .env
@@ -20,3 +21,6 @@ out/
 Thumbs.db
 .vscode/
 .idea/
+
+# Third-party clones (deployed separately, not part of our repo)
+data-svc-src/
