@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(gcloud artifacts repositories create *)",
+      "PowerShell(gcloud iam service-accounts create *)",
+      "PowerShell(gcloud builds submit \"C:\\\\Users\\\\Manoj Kasula\\\\Desktop\\\\hack2\\\\api\" --tag \"us-central1-docker.pkg.dev/hack2-495514/cricket/api:v1\" --project=hack2-495514 --quiet 2>&1 | Select-Object -Last 30 | Out-String)",
+      "PowerShell(gcloud run deploy cricket-api *)",
+      "PowerShell(Invoke-RestMethod -Uri \"https://cricket-api-181195008442.us-central1.run.app/health\" -TimeoutSec 30 | ConvertTo-Json)",
+      "PowerShell(Start-Sleep -Seconds 20; Invoke-RestMethod -Uri \"https://cricket-api-181195008442.us-central1.run.app/state\" -TimeoutSec 30 | ConvertTo-Json -Depth 6)",
+      "PowerShell(gcloud run services logs *)",
+      "PowerShell(gcloud builds submit \"C:\\\\Users\\\\Manoj Kasula\\\\Desktop\\\\hack2\\\\api\" --tag \"us-central1-docker.pkg.dev/hack2-495514/cricket/api:v2\" --project=hack2-495514 --quiet 2>&1 | Select-Object -Last 6 | Out-String)",
+      "PowerShell(Invoke-RestMethod -Uri \"https://cricket-api-181195008442.us-central1.run.app/state\" -TimeoutSec 30 | ConvertTo-Json -Depth 6)",
+      "PowerShell($h = @{\"x-rapidapi-key\"=\"0f092625e3msh986626f6d37d668p19e8d3jsnb612d7ca9d8a\"; \"x-rapidapi-host\"=\"cricbuzz-cricket.p.rapidapi.com\"}; $r = Invoke-RestMethod -Uri \"https://cricbuzz-cricket.p.rapidapi.com/mcenter/v1/152042\" -Headers $h; $r.matchInfo.team1 | ConvertTo-Json -Depth 4; \"---\"; $r.matchInfo.team2 | ConvertTo-Json -Depth 4)",
+      "PowerShell(gcloud builds submit \"C:\\\\Users\\\\Manoj Kasula\\\\Desktop\\\\hack2\\\\api\" --tag \"us-central1-docker.pkg.dev/hack2-495514/cricket/api:v3\" --project=hack2-495514 --quiet 2>&1 | Select-Object -Last 4 | Out-String)",
+      "PowerShell(gcloud builds submit \"C:\\\\Users\\\\Manoj Kasula\\\\Desktop\\\\hack2\\\\web\" --config=\"C:\\\\Users\\\\Manoj Kasula\\\\Desktop\\\\hack2\\\\web\\\\cloudbuild.yaml\" --substitutions=\"_IMAGE=us-central1-docker.pkg.dev/hack2-495514/cricket/web:v1,_API_URL=https://cricket-api-181195008442.us-central1.run.app\" --project=hack2-495514 --quiet 2>&1 | Select-Object -Last 10 | Out-String)",
+      "PowerShell(gcloud run deploy cricket-web *)",
+      "PowerShell($r = Invoke-WebRequest -Uri \"https://cricket-web-181195008442.us-central1.run.app\" -TimeoutSec 30; \"Status: $\\($r.StatusCode\\)\"; if\\($r.Content -match \"Captain Simulator\"\\) {\"PAGE OK\"} else {\"PAGE MISSING TITLE\"})"
+    ]
+  }
+}
