@@ -136,7 +136,9 @@ Hackathon scale (≤100 concurrent users) is well within one instance's limits.
 | Backend | **Python FastAPI** | Async by default, automatic OpenAPI docs |
 | HTTP | **httpx** | Async HTTP client for RapidAPI |
 | LLM | **Vertex AI Gemini 2.5 Flash** | Cheap, fast, 3 s timeout with fallback |
-| Data | **Cricbuzz RapidAPI** + offline sample fallback | Real IPL data when available |
+| Data (primary) | **Cricbuzz RapidAPI** | Per-over feed, commentary, full squads |
+| Data (fallback) | **IPL-2026-API-Free** (hosted) | Free tier — squads + live ticker when Cricbuzz quota dry |
+| Data (offline) | **Bundled mock match** | Demo always works, even with no network |
 | State | **In-memory dict + asyncio.Lock** | No DB needed for hackathon |
 | Containers | **Docker** (multi-stage builds) | Smaller images, faster deploys |
 | Hosting | **Google Cloud Run** | Pay-per-request, scales to zero |
@@ -145,37 +147,67 @@ Hackathon scale (≤100 concurrent users) is well within one instance's limits.
 | CI/CD | **Google Cloud Build** | Builds + pushes to Artifact Registry |
 | Registry | **Artifact Registry** | Hosts both Docker images |
 
-## 📡 Data Source
+## 📡 Data Sources
 
-The app supports **three data modes**, picked automatically at boot:
+### Primary — Cricbuzz RapidAPI
 
-1. **LIVE mode** — Polls Cricbuzz RapidAPI `/matches/v1/live` to find the current IPL
-   match, then `/mcenter/{id}/overs`, `/scard`, `/comm`, and `/team/{tid}` to drive the
-   simulator. *(Requires an active RapidAPI subscription above BASIC tier.)*
-2. **REPLAY mode** — When no live cricket is on, falls back to a finished match (id
-   `41881`) using the historical `/hcomm` and `/hscard` endpoints.
-3. **MOCK mode** — When RapidAPI quota is exhausted (or in dev), uses a hardcoded
-   20-over IPL sample (Mumbai Indians vs Chennai Super Kings) baked into the image.
-   This is what's running on the demo URL right now, so judges can play even if no
-   match is live and the API quota is dry.
+The app's **first-choice** live data source is the [Cricbuzz Cricket](https://rapidapi.com/cricketapilive/api/cricbuzz-cricket)
+API on RapidAPI. It's the richest feed: per-over bowler/runs/wickets, ball-by-ball
+commentary, full team rosters, scorecards, win probabilities. The simulator's tactical
+scoring engine is built around its `/mcenter/{id}/overs` endpoint.
 
-### Wired now: free IPL data via [cu-sanjay/IPL-2026-API-Free](https://github.com/cu-sanjay/IPL-2026-API-Free)
+Endpoints used by `cricket-api`:
 
-Cricbuzz's free RapidAPI tier is 100 requests / month — too tight for a multi-fan demo.
-The app now also reads from the **hosted** [IPL-2026-API-Free](https://github.com/cu-sanjay/IPL-2026-API-Free)
-instance at `https://ipl-okn0.onrender.com` for two enrichments:
+| Endpoint | Purpose |
+|---|---|
+| `/matches/v1/live` | Discover the current live IPL match |
+| `/mcenter/{id}` | Match meta (teams, status, toss) |
+| `/mcenter/{id}/overs` | **Per-over feed** — primary scoring input |
+| `/mcenter/{id}/scard` | Live scorecard |
+| `/mcenter/{id}/comm` | Ball-by-ball commentary |
+| `/mcenter/{id}/team/{tid}` | Bowling-side squad |
+| `/mcenter/{id}/hscard`, `/hcomm` | Historical fallback (finished match `41881`) |
 
-1. **Real squads** — at boot the backend pulls the current Mumbai Indians roster from
-   `/squad/mi`, filters bowlers by `Style`, and replaces the hardcoded sample names
-   with actual IPL 2026 bowlers (Bumrah, Boult, Maharaj, Chahar, Shardul Thakur, …).
-   Falls back to hardcoded names if the endpoint is down.
+Key is stored in **GCP Secret Manager** (`rapidapi-key`) and mounted into Cloud Run via
+`--update-secrets`, so it's never in code, env files, or the repo.
+
+### Fallback — [cu-sanjay/IPL-2026-API-Free](https://github.com/cu-sanjay/IPL-2026-API-Free)
+
+The Cricbuzz BASIC tier is **100 requests / month** — easy to exhaust during testing or
+multi-fan demos. To stay live during the hackathon without burning paid quota, the app
+falls back to the open-source IPL-2026-API-Free project, hosted at
+`https://ipl-okn0.onrender.com` (the maintainer's deployment). Backend env var
+`CRICKET_DATA_URL` points at it.
+
+Two enrichments are wired from the fallback:
+
+1. **Real squads** — at boot, the backend pulls the current Mumbai Indians roster from
+   `/squad/mi`, filters bowlers by `Style`, and uses real IPL 2026 names (Bumrah, Boult,
+   Maharaj, Chahar, Shardul Thakur, …) in the decision dropdown.
 2. **Live IPL ticker** — a background poller hits `/ipl-2026-live-score-s3` every 60 s
-   and exposes the headline match scores at `GET /state.live_ticker`. The frontend
-   renders this as a thin live banner above the simulator nav whenever IPL matches are
-   actually in progress.
+   and exposes the headline scoreboard at `GET /state.live_ticker`. The frontend renders
+   this as a thin live banner above the nav whenever IPL matches are actually in
+   progress.
 
-This means the app stays **100% free of paid APIs at runtime** and still feels live —
-solving the Cricbuzz quota problem without losing the "real cricket data" pitch.
+If the fallback service is also down, the app degrades to **MOCK mode** using a
+hardcoded 20-over MI vs CSK sample baked into the image — so judges can play even with
+zero internet.
+
+### Mode-selection logic
+
+```
+on boot:
+  1. Try Cricbuzz `/matches/v1/live`. If live IPL found → LIVE mode (richest data).
+  2. Else, try Cricbuzz `/hscard` / `/hcomm` for match 41881 → REPLAY mode.
+  3. Else (or on quota error / 429), switch to MOCK mode using bundled sample data.
+
+independently:
+  every 60 s, poll IPL-2026-API-Free for /squad and /ipl-2026-live-score-s3
+  → enrich the running mode with real player names and a live banner.
+```
+
+This means the simulator **always works for the demo**: paid feed when available, free
+hosted feed for nice-to-haves, and bundled mock as the absolute floor.
 
 ---
 
@@ -340,9 +372,10 @@ hack2/
 - **Single-instance backend** — leaderboard state is in-memory; container restart
   resets all scores. Acceptable for a hackathon demo, would move to Firestore for prod.
 - **No authentication** — usernames are trust-based. Anyone could claim "CricKing".
-- **RapidAPI BASIC quota** is 100 requests / month — exhausted during testing, so we
-  pivoted to the free [IPL-2026-API-Free](https://github.com/cu-sanjay/IPL-2026-API-Free)
-  hosted at `https://ipl-okn0.onrender.com` for squad rosters and the live banner.
+- **Primary data = Cricbuzz RapidAPI**; if that's quota-dry, the app falls back to
+  [IPL-2026-API-Free](https://github.com/cu-sanjay/IPL-2026-API-Free)
+  (hosted at `https://ipl-okn0.onrender.com`) for squads + live ticker, and finally to
+  a bundled mock match if both upstreams are unreachable.
 - **Vertex Gemini** has a 3-second timeout; if it doesn't return in time we fall back
   to a hardcoded template so the UI never blocks.
 
